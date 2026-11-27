@@ -64,6 +64,7 @@ export default async function AdminContentPage({ params }: Props) {
         effects: t("admin.content.effects"),
         video: t("admin.content.video"),
         photo: t("admin.content.photo"),
+        thumbnail: t("admin.content.thumbnail"),
         upload: t("admin.content.upload"),
         uploading: t("admin.content.uploading"),
         delete: t("admin.content.delete"),

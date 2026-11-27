@@ -16,6 +16,7 @@ interface ContentLabels {
   effects: string;
   video: string;
   photo: string;
+  thumbnail: string;
   upload: string;
   uploading: string;
   delete: string;
@@ -106,15 +107,13 @@ export function ContentPanel({
     }
   }
 
-  const uploadAsanaMedia = async (name: string, kind: "photo" | "video", file: File) => {
+  const uploadAsanaMedia = async (name: string, kind: "photo" | "video" | "thumbnail", file: File) => {
     if (!file) return;
     setBusy(`upload-${kind}-${name}`);
     const form = new FormData();
     form.append("file", file);
     const ok = await run(`/api/admin/asanas/${encodeURIComponent(name)}/${kind}`, "POST", form);
-    if (!ok) {
-      alert(labels.uploadFailed);
-    } else if (kind === "photo") {
+    if (ok && kind === "photo") {
       setPhotoVer((v) => ({ ...v, [name]: Date.now() }));
     }
     setBusy(null);
@@ -255,6 +254,13 @@ export function ContentPanel({
                       busy={busy === `upload-photo-${a.name}`}
                       disabled={busy !== null}
                       onFile={(f) => uploadAsanaMedia(a.name, "photo", f)}
+                    />
+                    <LabeledUpload
+                      label={labels.thumbnail}
+                      accept="image/png,.png"
+                      busy={busy === `upload-thumbnail-${a.name}`}
+                      disabled={busy !== null}
+                      onFile={(f) => uploadAsanaMedia(a.name, "thumbnail", f)}
                     />
                     <LabeledUpload
                       label={labels.video}
