@@ -74,6 +74,7 @@ export default async function AdminContentPage({ params }: Props) {
         description: t("admin.content.description"),
         edit: t("admin.content.edit"),
         editDescription: t("admin.content.editDescription"),
+        editSequence: t("admin.content.editSequence"),
         addingSequence: t("admin.content.addingSequence"),
         addSequence: t("admin.content.addSequence"),
         sequenceName: t("admin.content.sequenceName"),

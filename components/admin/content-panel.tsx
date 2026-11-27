@@ -26,6 +26,7 @@ interface ContentLabels {
   description: string;
   edit: string;
   editDescription: string;
+  editSequence: string;
   addingSequence: string;
   addSequence: string;
   sequenceName: string;
@@ -68,7 +69,14 @@ export function ContentPanel({
   const [showAddSeq, setShowAddSeq] = useState(false);
   const [seqName, setSeqName] = useState("");
   const [seqSection, setSeqSection] = useState<"free" | "premium">("premium");
+  const [seqDescription, setSeqDescription] = useState("");
   const [seqFile, setSeqFile] = useState<File | null>(null);
+  const [editSeq, setEditSeq] = useState<{
+    id: number;
+    name: string;
+    section: "free" | "premium";
+    description: string;
+  } | null>(null);
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -129,12 +137,30 @@ export function ContentPanel({
     form.append("file", seqFile);
     form.append("name", seqName.trim());
     form.append("section", seqSection);
+    form.append("description", seqDescription.trim());
     const ok = await run("/api/admin/sequences/video", "POST", form);
     if (ok) {
       setSeqName("");
+      setSeqDescription("");
       setSeqFile(null);
       setShowAddSeq(false);
     }
+    setBusy(null);
+  };
+
+  const saveEditSeq = async () => {
+    if (!editSeq) return;
+    if (!editSeq.name.trim()) {
+      alert(labels.fieldsRequired);
+      return;
+    }
+    setBusy("edit-seq");
+    const ok = await run(`/api/admin/sequences/${editSeq.id}`, "PUT", {
+      name: editSeq.name.trim(),
+      section: editSeq.section,
+      description: editSeq.description.trim(),
+    });
+    if (ok) setEditSeq(null);
     setBusy(null);
   };
 
@@ -305,34 +331,54 @@ export function ContentPanel({
       ) : (
         <ul className="divide-y divide-night-line rounded-2xl border border-night-line bg-night/40">
           {sequences.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <li key={s.id} className="flex flex-wrap items-start gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{s.name}</p>
                 <p className="text-xs text-muted">
                   {s.is_premium ? labels.premium : labels.free} · {labels.fromApp}
                 </p>
+                {s.description ? (
+                  <p className="mt-1 line-clamp-2 text-xs text-muted/90">{s.description}</p>
+                ) : null}
               </div>
-              <a
-                href={s.video_url || "#"}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-lg border border-night-line px-3 py-1.5 text-xs font-semibold text-muted hover:text-ink"
-              >
-                {labels.openVideo}
-              </a>
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={async () => {
-                  if (!confirm(labels.confirmDelete.replace("%name%", s.name))) return;
-                  setBusy(`del-seq-${s.id}`);
-                  await run(`/api/admin/sequences/${s.id}`, "DELETE", null);
-                  setBusy(null);
-                }}
-                className="rounded-lg bg-[#e85d5d]/15 px-3 py-1.5 text-xs font-semibold text-[#e85d5d] hover:bg-[#e85d5d]/25 disabled:opacity-50"
-              >
-                {labels.delete}
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <a
+                  href={s.video_url || "#"}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-lg border border-night-line px-3 py-1.5 text-xs font-semibold text-muted hover:text-ink"
+                >
+                  {labels.openVideo}
+                </a>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() =>
+                    setEditSeq({
+                      id: s.id,
+                      name: s.name,
+                      section: s.is_premium ? "premium" : "free",
+                      description: s.description ?? "",
+                    })
+                  }
+                  className="rounded-lg border border-night-line px-3 py-1.5 text-xs font-semibold text-muted hover:text-ink disabled:opacity-50"
+                >
+                  {labels.editDescription}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={async () => {
+                    if (!confirm(labels.confirmDelete.replace("%name%", s.name))) return;
+                    setBusy(`del-seq-${s.id}`);
+                    await run(`/api/admin/sequences/${s.id}`, "DELETE", null);
+                    setBusy(null);
+                  }}
+                  className="rounded-lg bg-[#e85d5d]/15 px-3 py-1.5 text-xs font-semibold text-[#e85d5d] hover:bg-[#e85d5d]/25 disabled:opacity-50"
+                >
+                  {labels.delete}
+                </button>
+              </div>
             </li>
           ))}
         </ul>
@@ -443,6 +489,14 @@ export function ContentPanel({
                 <option value="free">{labels.free}</option>
               </select>
             </Field>
+            <Field label={labels.description}>
+              <textarea
+                value={seqDescription}
+                onChange={(e) => setSeqDescription(e.target.value)}
+                rows={3}
+                className="w-full rounded-xl border border-night-line bg-night/60 px-3 py-2 text-sm outline-none placeholder:text-muted/60 focus:border-accent/60"
+              />
+            </Field>
             <Field label={labels.video}>
               <input
                 type="file"
@@ -466,6 +520,57 @@ export function ContentPanel({
                 className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-on disabled:opacity-50"
               >
                 {busy === "upload-seq" ? labels.uploading : labels.upload}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {editSeq && (
+        <Modal title={labels.editSequence} onClose={() => setEditSeq(null)}>
+          <div className="space-y-3">
+            <Field label={labels.sequenceName}>
+              <input
+                value={editSeq.name}
+                onChange={(e) => setEditSeq({ ...editSeq, name: e.target.value })}
+                className="w-full rounded-xl border border-night-line bg-night/60 px-3 py-2 text-sm outline-none placeholder:text-muted/60 focus:border-accent/60"
+              />
+            </Field>
+            <Field label={labels.section}>
+              <select
+                value={editSeq.section}
+                onChange={(e) =>
+                  setEditSeq({ ...editSeq, section: e.target.value as "free" | "premium" })
+                }
+                className="w-full rounded-xl border border-night-line bg-night/60 px-3 py-2 text-sm outline-none placeholder:text-muted/60 focus:border-accent/60"
+              >
+                <option value="premium">{labels.premium}</option>
+                <option value="free">{labels.free}</option>
+              </select>
+            </Field>
+            <Field label={labels.description}>
+              <textarea
+                value={editSeq.description}
+                onChange={(e) => setEditSeq({ ...editSeq, description: e.target.value })}
+                rows={5}
+                className="w-full rounded-xl border border-night-line bg-night/60 px-3 py-2 text-sm outline-none placeholder:text-muted/60 focus:border-accent/60"
+              />
+            </Field>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setEditSeq(null)}
+                className="rounded-xl border border-night-line px-4 py-2 text-sm font-semibold text-muted hover:text-ink"
+              >
+                {labels.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={busy === "edit-seq"}
+                onClick={saveEditSeq}
+                className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-on disabled:opacity-50"
+              >
+                {busy === "edit-seq" ? labels.saving : labels.save}
               </button>
             </div>
           </div>

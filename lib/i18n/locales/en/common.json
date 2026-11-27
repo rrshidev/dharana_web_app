@@ -485,7 +485,8 @@
       "uploadFailed": "File upload failed",
       "fieldsRequired": "Fill in the required fields",
       "openVideo": "Open video",
-      "fromApp": "from the app"
+      "fromApp": "from the app",
+      "editSequence": "Edit sequence"
     }
   },
   "auth": {

@@ -178,9 +178,13 @@ export async function deleteAsanaAction(name: string) {
 
 export async function updateSequenceAction(
   videoId: number,
-  body: { name: string; section: "free" | "premium" },
+  body: { name: string; section: "free" | "premium"; description?: string | null },
 ) {
-  return formAdmin(`/admin/sequences/${videoId}`, { name: body.name, section: body.section }, "PUT");
+  return formAdmin(
+    `/admin/sequences/${videoId}`,
+    { name: body.name, section: body.section, description: body.description ?? "" },
+    "PUT",
+  );
 }
 
 export async function deleteSequenceAction(videoId: number) {

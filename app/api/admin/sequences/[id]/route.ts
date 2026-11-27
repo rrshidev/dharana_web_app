@@ -11,7 +11,7 @@ export async function PUT(req: Request, { params }: Props) {
   if (!Number.isInteger(id) || id <= 0) {
     return NextResponse.json({ error: "invalid_id" }, { status: 400 });
   }
-  let body: { name?: string; section?: string };
+  let body: { name?: string; section?: string; description?: string | null };
   try {
     body = await req.json();
   } catch {
@@ -24,6 +24,7 @@ export async function PUT(req: Request, { params }: Props) {
     const res = await updateSequenceAction(id, {
       name: body.name.trim(),
       section: body.section === "premium" ? "premium" : "free",
+      description: body.description ?? "",
     });
     return NextResponse.json(res);
   } catch (e) {

@@ -12,6 +12,7 @@ export interface PracticeAsanaStep {
 export interface SequenceVideo {
   id: number;
   name: string;
+  description?: string | null;
   is_premium: boolean;
   accessible: boolean;
   video_url: string | null;

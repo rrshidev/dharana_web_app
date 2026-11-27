@@ -114,6 +114,7 @@ export interface AdminActivityEvent {
 export interface AdminSequence {
   id: number;
   name: string;
+  description: string | null;
   is_premium: boolean;
   filename: string;
   filepath: string;

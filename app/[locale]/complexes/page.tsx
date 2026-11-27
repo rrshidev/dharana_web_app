@@ -95,13 +95,20 @@ export default async function ComplexesPage({ params }: Props) {
                   </div>
                 )}
               </div>
-              <div className="flex items-center justify-between gap-3 px-5 py-4">
-                <h2 className="text-base font-semibold leading-snug">{video.name}</h2>
-                {video.is_premium && (
-                  <span className="shrink-0 rounded-full bg-accent/15 px-3 py-1 text-[11px] font-semibold text-accent-ink">
-                    Premium
-                  </span>
-                )}
+              <div className="px-5 py-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-base font-semibold leading-snug">{video.name}</h2>
+                  {video.is_premium && (
+                    <span className="shrink-0 rounded-full bg-accent/15 px-3 py-1 text-[11px] font-semibold text-accent-ink">
+                      Premium
+                    </span>
+                  )}
+                </div>
+                {video.description ? (
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted">
+                    {video.description}
+                  </p>
+                ) : null}
               </div>
             </article>
           ))}
