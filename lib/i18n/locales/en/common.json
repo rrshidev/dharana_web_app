@@ -472,6 +472,7 @@
       "saving": "Saving…",
       "description": "Description",
       "edit": "Edit",
+      "editDescription": "Edit description",
       "addingSequence": "Adding…",
       "addSequence": "Add sequence",
       "sequenceName": "Name",

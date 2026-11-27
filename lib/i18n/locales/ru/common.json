@@ -472,6 +472,7 @@
       "saving": "Сохранение…",
       "description": "Описание",
       "edit": "Изменить",
+      "editDescription": "Изменить описание",
       "addingSequence": "Добавление…",
       "addSequence": "Добавить комплекс",
       "sequenceName": "Название",

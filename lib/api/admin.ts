@@ -127,6 +127,7 @@ export interface AdminAsana {
   image_url: string | null;
   difficulty: number;
   effects: string[];
+  description: string;
   has_video: boolean;
 }
 

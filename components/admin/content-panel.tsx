@@ -24,6 +24,7 @@ interface ContentLabels {
   saving: string;
   description: string;
   edit: string;
+  editDescription: string;
   addingSequence: string;
   addSequence: string;
   sequenceName: string;
@@ -53,6 +54,7 @@ export function ContentPanel({
   const [tab, setTab] = useState<"asanas" | "sequences">("asanas");
   const [busy, setBusy] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  const [photoVer, setPhotoVer] = useState<Record<string, number>>({});
 
   // Асаны
   const [showAddAsana, setShowAddAsana] = useState(false);
@@ -110,7 +112,11 @@ export function ContentPanel({
     const form = new FormData();
     form.append("file", file);
     const ok = await run(`/api/admin/asanas/${encodeURIComponent(name)}/${kind}`, "POST", form);
-    if (!ok) alert(labels.uploadFailed);
+    if (!ok) {
+      alert(labels.uploadFailed);
+    } else if (kind === "photo") {
+      setPhotoVer((v) => ({ ...v, [name]: Date.now() }));
+    }
     setBusy(null);
   };
 
@@ -215,7 +221,7 @@ export function ContentPanel({
                 {a.image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={a.image_url}
+                    src={`${a.image_url}${a.image_url.includes("?") ? "&" : "?"}v=${photoVer[a.name] ?? 0}`}
                     alt={a.name}
                     className="h-16 w-16 shrink-0 rounded-xl object-cover"
                   />
@@ -261,11 +267,11 @@ export function ContentPanel({
                       type="button"
                       disabled={busy !== null}
                       onClick={() =>
-                        setEditDesc({ name: a.name, description: a.effects.join(", ") })
+                        setEditDesc({ name: a.name, description: a.description ?? "" })
                       }
                       className="rounded-lg border border-night-line px-2.5 py-1 text-xs font-semibold text-muted hover:text-ink disabled:opacity-50"
                     >
-                      {labels.edit}
+                      {labels.editDescription}
                     </button>
                     <button
                       type="button"
@@ -386,7 +392,7 @@ export function ContentPanel({
               <textarea
                 value={editDesc.description}
                 onChange={(e) => setEditDesc({ ...editDesc, description: e.target.value })}
-                rows={4}
+                rows={8}
                 className="w-full rounded-xl border border-night-line bg-night/60 px-3 py-2 text-sm outline-none placeholder:text-muted/60 focus:border-accent/60"
               />
             </Field>
