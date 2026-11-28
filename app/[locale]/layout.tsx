@@ -123,6 +123,7 @@ export default async function LocaleLayout({
           locale={locale}
           labels={{
             overview: t("nav.overview"),
+            filter: t("nav.filter"),
             timer: t("nav.timer"),
             favorites: t("nav.favorites"),
             profile: t("nav.profile"),

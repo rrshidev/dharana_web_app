@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Locale } from "@/lib/i18n/settings";
-import { HomeIcon, TimerIcon, HeartIcon, UserIcon } from "@/components/icons";
+import { HomeIcon, FilterIcon, TimerIcon, HeartIcon, UserIcon } from "@/components/icons";
 
 export interface MobileNavLabels {
   overview: string;
+  filter: string;
   timer: string;
   favorites: string;
   profile: string;
@@ -15,6 +16,7 @@ export interface MobileNavLabels {
 
 const items: Array<{ key: string; icon: typeof HomeIcon; match: (path: string) => boolean }> = [
   { key: "overview", icon: HomeIcon, match: (p) => p.endsWith("/overview") },
+  { key: "filter", icon: FilterIcon, match: (p) => p.endsWith("/filter") },
   { key: "timer", icon: TimerIcon, match: (p) => p.endsWith("/timer") },
   { key: "favorites", icon: HeartIcon, match: (p) => p.endsWith("/favorites") },
   { key: "profile", icon: UserIcon, match: (p) => p.includes("/profile") },
@@ -23,7 +25,7 @@ const items: Array<{ key: string; icon: typeof HomeIcon; match: (path: string) =
 /**
  * App-like fixed bottom tab bar — shown only for authenticated users on
  * mobile (sm hidden). Mirrors the phone app's main navigation (Главная /
- * Таймер / Избранное / Профиль).
+ * Подбор / Таймер / Избранное / Профиль).
  */
 export function MobileNav({ locale, labels }: { locale: Locale; labels: MobileNavLabels }) {
   const pathname = usePathname();
@@ -49,11 +51,13 @@ export function MobileNav({ locale, labels }: { locale: Locale; labels: MobileNa
   const label = (key: string): string =>
     key === "overview"
       ? labels.overview
-      : key === "timer"
-        ? labels.timer
-        : key === "favorites"
-          ? labels.favorites
-          : labels.profile;
+      : key === "filter"
+        ? labels.filter
+        : key === "timer"
+          ? labels.timer
+          : key === "favorites"
+            ? labels.favorites
+            : labels.profile;
 
   return (
     <>
@@ -62,7 +66,7 @@ export function MobileNav({ locale, labels }: { locale: Locale; labels: MobileNa
         className="fixed inset-x-0 bottom-0 z-30 border-t border-night-line bg-night/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
         aria-label="Основная навигация"
       >
-        <div className="mx-auto grid h-[3.75rem] max-w-md grid-cols-4">
+        <div className="mx-auto grid h-[3.75rem] max-w-md grid-cols-5">
           {items.map(({ key, icon: Icon, match }) => {
             const href = `/${locale}/${key}`;
             const active = match(pathname);

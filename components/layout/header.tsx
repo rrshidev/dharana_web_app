@@ -24,6 +24,7 @@ export function Header({ locale, t }: { locale: Locale; t: T }) {
           ]}
           links={[
             { href: `/${locale}/overview`, label: t("nav.overview") },
+            { href: `/${locale}/filter`, label: t("nav.filter") },
             { href: `/${locale}/timer`, label: t("nav.timer") },
             { href: `/${locale}/favorites`, label: t("nav.favorites") },
             { href: `/${locale}/profile`, label: t("nav.profile") },
