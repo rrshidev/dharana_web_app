@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${t("filter.title")} — ${t("brand")}`, robots: { index: false, follow: false } };
 }
 
+// Только эффекты, которые реально заполнены в API/ботах.
 const EFFECTS = [
   "back_pain",
   "calm_mind",
@@ -29,15 +30,9 @@ const EFFECTS = [
   "balance",
   "strength",
   "stress_relief",
-  "strength_abs",
-  "knees",
-  "neck_pain",
-  "circulation",
-  "lungs",
-  "weight_loss",
 ];
 
-const DIFFICULTIES = ["1", "2", "3"];
+const DIFFICULTIES = ["1", "2", "3", "4", "5"];
 
 export default async function FilterPage({ params, searchParams }: Props) {
   const { locale } = await params;
