@@ -1,6 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+
+function CardImage({ src, alt, className }: { src: string | null; alt: string; className?: string }) {
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  const resolved = (() => {
+    if (!src || stage === 2) return null;
+    if (stage === 1) {
+      if (/\.(jpg|jpeg)(\?|$)/i.test(src)) return src.replace(/\.(jpg|jpeg)(\?|$)/i, ".png$2");
+      return null;
+    }
+    return src;
+  })();
+  if (!resolved) {
+    return (
+      <div className="flex h-full w-full items-center justify-center text-muted">
+        <span className="text-5xl">🧘</span>
+      </div>
+    );
+  }
+  return (
+    <img
+      src={resolved}
+      alt={alt}
+      className={className ?? "h-full w-full object-contain"}
+      onError={() => {
+        if (stage === 0 && src && /\.(jpg|jpeg)(\?|$)/i.test(src)) setStage(1);
+        else setStage(2);
+      }}
+    />
+  );
+}
 import Link from "next/link";
 import { mediaUrl } from "@/lib/api/media";
 import type { PracticeAsanaStep } from "@/lib/api/timer";
@@ -44,6 +74,7 @@ export interface GeneratorLabels {
 export interface GeneratedAsana extends PracticeAsanaStep {
   description?: string | null;
   category_id?: string | null;
+  category_name?: string | null;
   difficulty?: number | null;
 }
 
@@ -65,9 +96,9 @@ const DIFFICULTIES = ["beginner", "intermediate", "advanced"] as const;
 function fmtMinutes(total: number): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
-  if (m > 0 && s > 0) return `${m}:${String(s).padStart(2, "0")} мин`;
-  if (m > 0) return `${m} мин`;
-  return `${s} с`;
+  if (m > 0 && s > 0) return `${m}:${String(s).padStart(2, "0")} ╨╝╨╕╨╜`;
+  if (m > 0) return `${m} ╨╝╨╕╨╜`;
+  return `${s} ╤Б`;
 }
 
 export function GeneratorApp({
@@ -91,6 +122,9 @@ export function GeneratorApp({
   const [view, setView] = useState<"setup" | "run">("setup");
   const [starting, setStarting] = useState(false);
   const [sessionId, setSessionId] = useState<number | null>(null);
+  const [previewIndex, setPreviewIndex] = useState(0);
+  const [previewMode, setPreviewMode] = useState<"cards" | "list">("cards");
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const generate = async () => {
     if (!isAuthed) {
@@ -101,6 +135,7 @@ export function GeneratorApp({
     setError(null);
     setLimitHit(false);
     setResult(null);
+    setPreviewIndex(0);
     try {
       const res = await fetch("/api/practice/generate", {
         method: "POST",
@@ -122,6 +157,7 @@ export function GeneratorApp({
       }
       const data: GenerateResult = await res.json();
       setResult(data);
+      setPreviewIndex(0);
     } catch {
       setError(labels.error);
     } finally {
@@ -218,7 +254,7 @@ export function GeneratorApp({
 
       {limitHit ? (
         <div className="mt-8 flex flex-col items-center rounded-2xl border border-night-line bg-night/60 px-6 py-14 text-center">
-          <p className="text-3xl">⏳</p>
+          <p className="text-3xl">тП│</p>
           <p className="mt-3 text-base font-semibold">{labels.limitTitle}</p>
           <p className="mt-1 text-sm text-muted">{labels.limitText}</p>
           <Link
@@ -306,49 +342,131 @@ export function GeneratorApp({
             <div className="mt-8">
               <div className="flex items-center justify-between gap-4">
                 <h2 className="text-lg font-semibold tracking-tight">{labels.resultTitle}</h2>
-                <button
-                  type="button"
-                  onClick={() => setResult(null)}
-                  className="text-sm text-muted transition-colors hover:text-ink"
-                >
-                  {labels.regenerate}
-                </button>
-              </div>
-
-              <div className="mt-4 rounded-2xl border border-night-line bg-night/60 p-5">
-                <ul className="space-y-2.5">
-                  {result.items.map((item, idx) => (
-                    <li key={`${item.name}-${idx}`} className="flex items-center justify-between gap-4 text-sm">
-                      <span className="flex items-center gap-2">
-                        <span className="w-6 text-right text-xs text-muted tabular-nums">{idx + 1}.</span>
-                        <span className="font-medium">
-                          {locale === "en"
-                            ? item.name_en || item.name
-                            : item.name_ru || item.name}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-xs text-muted tabular-nums">
-                        {item.duration_seconds} {labels.sec}
-                        {item.rest_seconds > 0 ? ` + ${item.rest_seconds} ${labels.sec}` : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-night-line pt-4 text-sm">
-                  <span className="text-muted">{labels.asanas}: {result.items.length}</span>
-                  <span className="text-muted tabular-nums">{labels.total}: {fmtMinutes(result.total_duration_seconds)}</span>
-                  {typeof result.estimated_calories === "number" && result.estimated_calories > 0 && (
-                    <span className="text-muted tabular-nums">{labels.calories}: ~{result.estimated_calories} {labels.kcal}</span>
-                  )}
+                <div className="flex items-center gap-3">
+                  <div className="flex rounded-full border border-night-line p-0.5 text-xs">
+                    <button type="button" onClick={() => setPreviewMode("cards")} className={`rounded-full px-3 py-1 transition-colors ${previewMode === "cards" ? "bg-accent/15 text-accent-ink" : "text-muted hover:text-ink"}`}>
+                      {locale === "en" ? "Cards" : "Карточки"}
+                    </button>
+                    <button type="button" onClick={() => setPreviewMode("list")} className={`rounded-full px-3 py-1 transition-colors ${previewMode === "list" ? "bg-accent/15 text-accent-ink" : "text-muted hover:text-ink"}`}>
+                      {locale === "en" ? "List" : "Список"}
+                    </button>
+                  </div>
+                  <button type="button" onClick={() => { setResult(null); setPreviewIndex(0); }} className="text-sm text-muted transition-colors hover:text-ink">
+                    {labels.regenerate}
+                  </button>
                 </div>
               </div>
 
-              <button
-                type="button"
-                disabled={starting}
-                onClick={start}
-                className="mt-4 w-full rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-on transition-opacity hover:opacity-90 disabled:opacity-60"
-              >
+              {previewMode === "cards" ? (
+                <div className="mt-4">
+                  <div
+                    className="overflow-hidden rounded-2xl border border-night-line bg-night/60"
+                    onTouchStart={(e) => {
+                      const t0 = e.touches[0];
+                      touchStartRef.current = { x: t0.clientX, y: t0.clientY };
+                    }}
+                    onTouchEnd={(e) => {
+                      const s = touchStartRef.current;
+                      touchStartRef.current = null;
+                      if (!s) return;
+                      const t0 = e.changedTouches[0];
+                      const dx = t0.clientX - s.x;
+                      const dy = t0.clientY - s.y;
+                      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+                      if (dx < 0) setPreviewIndex((i) => Math.min(result.items.length - 1, i + 1));
+                      else setPreviewIndex((i) => Math.max(0, i - 1));
+                    }}
+                  >
+                    <div className="relative aspect-[4/5] w-full bg-night-soft/30 sm:aspect-[4/3]">
+                      <CardImage
+                        key={result.items[previewIndex]?.image_url ?? `p-${previewIndex}`}
+                        src={mediaUrl(result.items[previewIndex]?.image_url) ?? null}
+                        alt={(locale === "en" ? result.items[previewIndex]?.name_en || result.items[previewIndex]?.name : result.items[previewIndex]?.name_ru || result.items[previewIndex]?.name) ?? ""}
+                        className="h-full w-full object-contain"
+                      />
+                      <div className="absolute left-3 top-3 rounded-full bg-black/45 px-3 py-1 text-xs font-medium text-white backdrop-blur">
+                        {previewIndex + 1} / {result.items.length}
+                      </div>
+                      {typeof result.items[previewIndex]?.difficulty === "number" && (
+                        <div className="absolute right-3 top-3 rounded-full bg-black/45 px-3 py-1 text-xs font-medium text-white backdrop-blur">
+                          {"★".repeat(Math.max(1, Math.min(5, result.items[previewIndex]?.difficulty || 1)))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-5">
+                      <p className="text-xs uppercase tracking-wide text-muted">
+                        {result.items[previewIndex]?.category_name || result.items[previewIndex]?.category_id || ""}
+                      </p>
+                      <h3 className="mt-1 text-xl font-semibold tracking-tight">
+                        {locale === "en"
+                          ? result.items[previewIndex]?.name_en || result.items[previewIndex]?.name
+                          : result.items[previewIndex]?.name_ru || result.items[previewIndex]?.name}
+                      </h3>
+                      <p className="mt-2 text-sm text-muted tabular-nums">
+                        {result.items[previewIndex]?.duration_seconds} {labels.sec}
+                        {(result.items[previewIndex]?.rest_seconds ?? 0) > 0 ? ` · ${locale === "en" ? "rest" : "отдых"} ${result.items[previewIndex]?.rest_seconds} ${labels.sec}` : ""}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <button type="button" onClick={() => setPreviewIndex((i) => Math.max(0, i - 1))} disabled={previewIndex === 0} className="rounded-full border border-night-line px-4 py-2 text-sm text-muted transition-colors hover:text-ink disabled:opacity-40">
+                      {locale === "en" ? "← Prev" : "← Назад"}
+                    </button>
+                    <div className="flex max-w-[60%] gap-1.5 overflow-x-auto px-1">
+                      {result.items.map((_, i) => (
+                        <button key={i} type="button" aria-label={`${i + 1}`} onClick={() => setPreviewIndex(i)} className={`h-2.5 w-2.5 shrink-0 rounded-full transition-colors ${i === previewIndex ? "bg-accent" : "bg-night-line hover:bg-muted"}`} />
+                      ))}
+                    </div>
+                    <button type="button" onClick={() => setPreviewIndex((i) => Math.min(result.items.length - 1, i + 1))} disabled={previewIndex >= result.items.length - 1} className="rounded-full border border-night-line px-4 py-2 text-sm text-muted transition-colors hover:text-ink disabled:opacity-40">
+                      {locale === "en" ? "Next →" : "Далее →"}
+                    </button>
+                  </div>
+
+                  <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+                    {result.items.map((item, i) => {
+                      const thumb = mediaUrl(item.image_url);
+                      const name = locale === "en" ? item.name_en || item.name : item.name_ru || item.name;
+                      return (
+                        <button key={`${item.name}-thumb-${i}`} type="button" onClick={() => setPreviewIndex(i)} className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border transition-colors ${i === previewIndex ? "border-accent" : "border-night-line opacity-70 hover:opacity-100"}`} title={name}>
+                          {thumb ? (
+                            <img src={thumb} alt="" className="h-full w-full object-cover" onError={(e) => { const el = e.currentTarget; if (/\.(jpg|jpeg)(\?|$)/i.test(el.src) && !el.dataset.fallback) { el.dataset.fallback = "1"; el.src = el.src.replace(/\.(jpg|jpeg)(\?|$)/i, ".png$2"); } else { el.style.display = "none"; } }} />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-night-soft/40 text-xs text-muted">{i + 1}</div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-4 rounded-2xl border border-night-line bg-night/60 p-5">
+                  <ul className="space-y-2.5">
+                    {result.items.map((item, idx) => (
+                      <li key={`${item.name}-${idx}`} className="flex items-center justify-between gap-4 text-sm">
+                        <span className="flex items-center gap-2">
+                          <span className="w-6 text-right text-xs text-muted tabular-nums">{idx + 1}.</span>
+                          <span className="font-medium">{locale === "en" ? item.name_en || item.name : item.name_ru || item.name}</span>
+                        </span>
+                        <span className="shrink-0 text-xs text-muted tabular-nums">
+                          {item.duration_seconds} {labels.sec}
+                          {item.rest_seconds > 0 ? ` + ${item.rest_seconds} ${labels.sec}` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-night-line bg-night/60 px-5 py-4 text-sm">
+                <span className="text-muted">{labels.asanas}: {result.items.length}</span>
+                <span className="text-muted tabular-nums">{labels.total}: {fmtMinutes(result.total_duration_seconds)}</span>
+                {typeof result.estimated_calories === "number" && result.estimated_calories > 0 && (
+                  <span className="text-muted tabular-nums">{labels.calories}: ~{result.estimated_calories} {labels.kcal}</span>
+                )}
+              </div>
+
+              <button type="button" disabled={starting} onClick={start} className="mt-4 w-full rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-on transition-opacity hover:opacity-90 disabled:opacity-60">
                 {starting ? labels.starting : labels.startPractice}
               </button>
             </div>

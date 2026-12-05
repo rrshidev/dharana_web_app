@@ -1,6 +1,36 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+
+function StepImage({ src, alt }: { src: string | null; alt: string }) {
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  const resolved = (() => {
+    if (!src || stage === 2) return null;
+    if (stage === 1) {
+      if (/\.(jpg|jpeg)(\?|$)/i.test(src)) return src.replace(/\.(jpg|jpeg)(\?|$)/i, ".png$2");
+      return null;
+    }
+    return src;
+  })();
+  if (!resolved) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-night-soft/30 text-muted">
+        <span className="text-6xl">🧘</span>
+      </div>
+    );
+  }
+  return (
+    <img
+      src={resolved}
+      alt={alt}
+      className="h-full w-full object-contain"
+      onError={() => {
+        if (stage === 0 && src && /\.(jpg|jpeg)(\?|$)/i.test(src)) setStage(1);
+        else setStage(2);
+      }}
+    />
+  );
+}
 import type { PracticeAsanaStep } from "@/lib/api/timer";
 import type { Locale } from "@/lib/i18n/settings";
 import {
@@ -315,13 +345,19 @@ export function TimerScreen({
             ? labels.modePaused
             : labels.ready;
 
-const strokeClass =
-  mode === "asana" ? "text-accent-ink" : mode === "rest" ? "text-emerald-400" : mode === "compensation" ? "text-indigo-400" : "text-muted";
+  const strokeClass =
+    mode === "asana" ? "text-accent-ink" : mode === "rest" ? "text-emerald-400" : mode === "compensation" ? "text-indigo-400" : "text-muted";
 
   const progress = total > 0 ? (total - remaining) / total : 0;
   const circumference = 2 * Math.PI * 90;
 
-  const currentName = asanas[currentIndex] ? stepName(asanas[currentIndex]) : "";
+  const currentStep = asanas[currentIndex] ?? null;
+  const nextStep = asanas[currentIndex + 1] ?? null;
+  // During rest show upcoming asana; during compensation keep neutral/restorative placeholder.
+  const displayStep = mode === "rest" ? (nextStep ?? currentStep) : currentStep;
+  const currentName = displayStep ? stepName(displayStep) : (mode === "compensation" ? (locale === "en" ? "Compensation / Rest" : "Компенсация / отдых") : "");
+  const currentImage = displayStep?.image_url ?? null;
+  const displayDuration = displayStep?.duration_seconds ?? null;
 
   return (
     <div className="mx-auto flex max-w-md flex-col px-6 py-8">
@@ -361,17 +397,42 @@ const strokeClass =
         </div>
       ) : (
         <>
-          <div className="mt-8 flex justify-center">
-            <div className="relative h-56 w-56">
+          <div className="mt-6 overflow-hidden rounded-2xl border border-night-line bg-night/60">
+            <div className="relative aspect-[4/5] w-full bg-night-soft/30 sm:aspect-[4/3]">
+              <StepImage
+                key={`${mode}-${currentIndex}-${currentImage ?? "none"}`}
+                src={currentImage}
+                alt={currentName}
+              />
+              <div className="absolute left-3 top-3 rounded-full bg-black/45 px-3 py-1 text-xs font-medium text-white backdrop-blur">
+                {labels.indexOf.replace("{current}", String(Math.min(currentIndex + 1 + (mode === "rest" ? 1 : 0), asanas.length))).replace("{total}", String(asanas.length))}
+              </div>
+              <div className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-medium backdrop-blur ${mode === "rest" ? "bg-emerald-500/20 text-emerald-200" : mode === "compensation" ? "bg-indigo-500/20 text-indigo-200" : "bg-black/45 text-white"}`}>
+                {modeLabel}
+              </div>
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent px-4 pb-4 pt-16">
+                <p className="text-xs uppercase tracking-wide text-white/70">
+                  {mode === "rest" ? (locale === "en" ? "Next" : "Далее") : mode === "compensation" ? (locale === "en" ? "Recovery" : "Восстановление") : (locale === "en" ? "Current pose" : "Текущая асана")}
+                </p>
+                <p className="mt-1 text-xl font-semibold tracking-tight text-white">{currentName || "—"}</p>
+                {displayDuration ? (
+                  <p className="mt-1 text-sm text-white/80 tabular-nums">{displayDuration} {labels.secShort}</p>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5 flex items-center justify-center gap-5">
+            <div className="relative h-28 w-28 shrink-0">
               <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90">
-                <circle cx="100" cy="100" r="90" fill="none" stroke="currentColor" strokeWidth="8" className="text-night-line" />
+                <circle cx="100" cy="100" r="90" fill="none" stroke="currentColor" strokeWidth="10" className="text-night-line" />
                 <circle
                   cx="100"
                   cy="100"
                   r="90"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="8"
+                  strokeWidth="10"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
                   strokeDashoffset={circumference * (1 - progress)}
@@ -379,17 +440,16 @@ const strokeClass =
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <p className={`text-6xl font-extralight tabular-nums ${strokeClass}`}>{fmtTime(remaining)}</p>
-                <p className={`mt-1 text-sm ${strokeClass}`}>{modeLabel}</p>
+                <p className={`text-3xl font-light tabular-nums ${strokeClass}`}>{fmtTime(remaining)}</p>
               </div>
             </div>
-          </div>
-
-          <div className="mt-8 text-center">
-            <p className="text-2xl font-semibold tracking-tight">{currentName}</p>
-            <p className="mt-1 text-sm text-muted">
-              {labels.indexOf.replace("{current}", String(currentIndex + 1)).replace("{total}", String(asanas.length))}
-            </p>
+            <div className="min-w-0 text-left">
+              <p className={`text-sm font-medium ${strokeClass}`}>{modeLabel}</p>
+              <p className="mt-1 text-sm text-muted">
+                {labels.indexOf.replace("{current}", String(currentIndex + 1)).replace("{total}", String(asanas.length))}
+              </p>
+              <p className="mt-1 text-xs text-muted">{mode === "rest" ? (locale === "en" ? "Rest, then next pose starts automatically" : "Отдых, затем следующая асана начнётся автоматически") : mode === "compensation" ? (locale === "en" ? "Finish gently" : "Мягкое завершение практики") : (locale === "en" ? "Follow the pace and breathe calmly" : "Следуйте темпу и дышите спокойно")}</p>
+            </div>
           </div>
 
           <div className="mt-8 flex justify-center gap-6">
