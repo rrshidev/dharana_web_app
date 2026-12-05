@@ -96,9 +96,9 @@ const DIFFICULTIES = ["beginner", "intermediate", "advanced"] as const;
 function fmtMinutes(total: number): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
-  if (m > 0 && s > 0) return `${m}:${String(s).padStart(2, "0")} ╨╝╨╕╨╜`;
-  if (m > 0) return `${m} ╨╝╨╕╨╜`;
-  return `${s} ╤Б`;
+  if (m > 0 && s > 0) return `${m}:${String(s).padStart(2, "0")} мин`;
+  if (m > 0) return `${m} мин`;
+  return `${s} с`;
 }
 
 export function GeneratorApp({
@@ -458,11 +458,15 @@ export function GeneratorApp({
                 </div>
               )}
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-night-line bg-night/60 px-5 py-4 text-sm">
-                <span className="text-muted">{labels.asanas}: {result.items.length}</span>
-                <span className="text-muted tabular-nums">{labels.total}: {fmtMinutes(result.total_duration_seconds)}</span>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl border border-night-line bg-night/60 px-5 py-4 text-sm text-muted">
+                <span>{result.items.length} {labels.asanas.toLowerCase()}</span>
+                <span aria-hidden className="text-night-line">·</span>
+                <span className="tabular-nums">{fmtMinutes(result.total_duration_seconds)}</span>
                 {typeof result.estimated_calories === "number" && result.estimated_calories > 0 && (
-                  <span className="text-muted tabular-nums">{labels.calories}: ~{result.estimated_calories} {labels.kcal}</span>
+                  <>
+                    <span aria-hidden className="text-night-line">·</span>
+                    <span className="tabular-nums">~{result.estimated_calories} {labels.kcal}</span>
+                  </>
                 )}
               </div>
 
